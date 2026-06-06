@@ -14,6 +14,9 @@ function App() {
   useEffect(() => {
     fetchData()
   }, [])
+
+  let filterUsers = users.filter((user)=>user.name.toLowerCase().includes(searchtxt.toLowerCase()))
+  console.log('filterUsers', filterUsers)
   return (
     <div>
       <h2>Swift Search</h2>
@@ -21,7 +24,7 @@ function App() {
       <input id="searchbox" type="search" onChange={(e)=>setSearchTxt(e.target.value)}></input>
       <p>{searchtxt}</p>
       {
-        users.length>0 && users.map((user)=>(
+        filterUsers.length>0 && filterUsers.map((user)=>(
         <>
           <p>{user.id}</p>
           <p>{user.name}</p>
