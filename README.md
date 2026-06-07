@@ -1,18 +1,24 @@
-# React + Vite
+---
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## 🧠 Why do we use `fnRef` inside `useDebounce`?
 
-Currently, two official plugins are available:
+### ❌ The Problem: Stale Closures (The "Ghost Timer")
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+* **Functions Freeze State:** In React, every time a component renders, it creates a brand-new version of your callback function (e.g., `filterSearch`). That function can only see the state (`users`) from that exact render.
+* **Timers Get Stuck in the Past:** When you start a `setTimeout`, it grabs the *current* frozen version of the callback.
+* **The Glitch:** If an API finish-loading or state changes *while the timer is actively counting down*, the component re-renders. However, the old timer is already running in the background and is still holding onto the old function (where `users` might be empty `[]`).
 
-## React Compiler
+---
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+### ✅ The Solution: `fnRef` (The "Glass Box")
 
-Note: This will impact Vite dev & build performances.
+We use a React Ref (`fnRef = useRef(callback)`) to break out of this time trap:
 
-## Expanding the ESLint configuration
+* **Bypasses Render Snapshots:** Unlike normal variables, a Ref's `.current` property is a mutable object that persists across renders and can be changed at any time without causing a re-render.
+* **Always Kept Fresh:** We use a `useEffect` inside the hook to watch the callback. Every single time the component re-renders, the `useEffect` instantly updates `fnRef.current` with the absolute newest version of your function.
+* **Evaluated at Fire-Time:** When the `setTimeout` countdown finishes, it doesn't look at what it remembered 500ms ago. It runs `fnRef.current()`, which reads the box *live* at that exact millisecond.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
+
+> 💡 **TL;DR One-Liner:**
+> Without `fnRef`, the timer uses what it **remembered when it started**. With `fnRef`, the timer checks the box for what is happening **right now when it finishes**.

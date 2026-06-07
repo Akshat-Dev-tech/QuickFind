@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import './App.css'
 import { useEffect } from 'react'
-import { useRef } from 'react'
 import useDebounce from './hooks/useDebounce'
 
 function App() {
@@ -11,6 +10,9 @@ function App() {
   const filterUsersFn=(searchVal)=>{
     setfilterUsers(users.filter((user)=>user.name.toLowerCase().includes(searchVal.toLowerCase())))
   }
+  // call hook at top level — it RETURNS a function:
+  // useDebounce (hook) → called at top level → returns debounceFn (regular function)
+  // debounceFn (regular function) → called inside onChange → no rules violated!
   const debounceFn = useDebounce(filterUsersFn , 5000)
   const fetchData = async () => {
     const res = await fetch('https://jsonplaceholder.typicode.com/users')
